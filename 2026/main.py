@@ -12,8 +12,8 @@ REPEAT = 0
 def main():
     date = datetime(year=2026, month=12, day=1)
     if date.day == 1:
-        run_one("", date, "init")
-        run_two("", date, "init")
+        run_one(147517440, date, "init")
+        run_two(333520242, date, "init")
     elif date.day == 2:
         run_one("", date, "init")
         run_two("", date, "init")
