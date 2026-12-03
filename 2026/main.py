@@ -1,5 +1,4 @@
 import io
-import sys
 from datetime import datetime
 
 import pytest
@@ -10,14 +9,17 @@ REPEAT = 0
 
 
 def main():
-    date = datetime(year=2026, month=12, day=2)
+    date = datetime(year=2026, month=12, day=3)
     if date.day == 1:
         run_one(147517440, date, "init")
         run_two(333520242, date, "init")
     elif date.day == 2:
         run_one(3585, date, "init")
         run_two(5977, date, "init")
-    
+    elif date.day == 3:
+        run_one(352, date, "init")
+        run_two("", date, "init")
+
 
 def run_one(
     expected, date=datetime.now(), comment="", record_run_result=False, repeat=REPEAT
