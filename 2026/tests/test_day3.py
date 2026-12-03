@@ -33,7 +33,37 @@ def test_day3part_one():
 
 def test_day3part_two():
     print("\nRunning test_day3part_two...\n\n")
-    examples = parse_example(3)
+    # examples = parse_example(3)
+    examples = [
+        Example(input_lines=["#...#\n.....\n.....\n.....\n#...#"], answer_b="1"),
+        Example(input_lines=[".#...\n....#\n.....\n#....\n...#."], answer_b="1"),
+        Example(input_lines=["..#..\n.....\n#...#\n.....\n..#.."], answer_b="1"),
+        Example(
+            input_lines=[
+                "....#..\n.......\n#......\n.......\n......#\n.......\n..#...."
+            ],
+            answer_b="1",
+        ),
+        Example(
+            input_lines=[
+                "#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#"
+            ],
+            answer_b="6",
+        ),
+        Example(
+            input_lines=[
+                "..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#.."
+            ],
+            answer_b="6",
+        ),
+        Example(input_lines=["#.###\n.##.#\n##.##\n.#.#.\n.##.#"], answer_b="5"),
+        Example(
+            input_lines=[
+                "#######\n#######\n#######\n#######\n#######\n#######\n#######"
+            ],
+            answer_b="196",
+        ),
+    ]
 
     for example in examples:
         input = example.input_data
