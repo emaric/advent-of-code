@@ -11,11 +11,9 @@ dependencies = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", "./solutions"]
 testpaths = ["tests"]
 
-[too.ruff]
+[tool.ruff]
 fix = true
-unfixable = ["F401"]
-
 ignore = ["F401"]
