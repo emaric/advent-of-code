@@ -25,7 +25,7 @@ def main():
         # 7955 is too high
         # 7920 is wrong
         run_one(7897, date, "init")
-        # run_two("", date, "init")
+        run_two(1589, date, "init")
 
 
 def run_one(

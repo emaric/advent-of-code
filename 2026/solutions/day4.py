@@ -33,45 +33,32 @@ class BarCode:
             filled_seq = filled_seq.replace("?", ch, 1)
         return filled_seq
 
-    def _combinations(self, missing: set, size: int):
-        required_letters = self._unique_letters
+    def _get_possible_values(self, index: int, size: int):
+        for i in range(index, self.length, size):
+            yield self.text[i]
 
-        for extra in combinations_with_replacement(
-            required_letters, size - len(missing)
-        ):
-            combo = []
-            combo.extend(required_letters)
-            combo.extend(extra)
-            yield from permutations(combo)
-
-    def _check_seq(self, size: int):
-        seq = self.text[:size]
-        # print("seq", seq)
-        seq_set = set(seq)
-        missing = self._unique_letters - seq_set
-
-        if QMARK in seq:
-            qmark_count = seq.count(QMARK)
-            if qmark_count < len(missing):
-                return False
-            else:
-                for combo in self._combinations(missing, qmark_count):
-                    filled_seq = self._replace_qmarks(seq, combo)
-                    if self._is_seq_valid(filled_seq):
-                        return True
-                return False
-        else:
-            return self._is_seq_valid(seq)
+    def is_valid(self, size):
+        for i in range(size):
+            last_value = self.text[i]
+            for value in self._get_possible_values(i + size, size):
+                if value == QMARK:
+                    continue
+                elif last_value == QMARK:
+                    last_value = value
+                if value != last_value:
+                    return False
+        return True
 
     @property
     def min_sequence_length(self):
-        if len(self._unique_letters - {"?"}) <= 1:
+        if len(self._unique_letters) < 1:
             return 1
         else:
-            for size in range(len(self._unique_letters), self.length):
-                if self._check_seq(size):
+            min_size = len(self._unique_letters)
+            max_size = self.length
+            for size in range(min_size, max_size + 1):
+                if self.is_valid(size):
                     return size
-            return self.length
 
 
 def part_one(input: str):
@@ -83,4 +70,6 @@ def part_one(input: str):
 
 
 def part_two(input: str):
-    return "-"
+    long_input = input.strip().replace("\n", "").strip("?")
+    bar_code = BarCode(long_input)
+    return bar_code.min_sequence_length
