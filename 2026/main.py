@@ -28,7 +28,7 @@ def main():
         run_two(1589, date, "init")
     elif date.day == 5:
         run_one("", date, "init")
-        run_two("", date, "init")
+        # run_two("", date, "init")
 
 
 def run_one(
