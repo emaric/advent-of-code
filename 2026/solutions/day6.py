@@ -1,0 +1,165 @@
+import re
+
+from utils import Point, print_grid
+
+
+class TopSideGrid:
+    grid: dict
+    grid_source: dict
+    corners: list
+    NW_CORNER: Point
+    NE_CORNER: Point
+
+    def __init__(
+        self, grid_source: dict, corners: list, start_value, east_value, south_value
+    ):
+        self.grid_source = grid_source
+        self.corners = corners
+        self.grid = {}
+        self._fill(start_value, east_value, south_value)
+
+    def _fill(self, start_value, east_value, south_value):
+        start = Point(0, 0)
+        self.NW_CORNER = start
+
+        self.grid[start] = start_value
+        self.grid[start.E] = east_value
+        self.grid[start.S] = south_value
+        self.grid[start.SE] = self._find_se(start, start.E, start.S)
+        self.grid[start.E.E] = self._find_e(w=start.E, other_val=self.grid[start.SE])
+
+        p = start.E
+        while self.grid[p] not in self.corners:
+            self._fill_nw_to_ne(p)
+            p = p.E
+
+        self.NE_CORNER = p
+
+    def _fill_nw_to_ne(self, start: Point):
+        self.grid[start.SE] = self._find_se(start, start.E, start.S)
+        value = self._find_e(start.E, self.grid[start.SE])
+        if value:
+            self.grid[start.E.E] = value
+
+    def _find_se(self, nw: Point, n: Point, w: Point):
+        value = self.grid_source[self.grid[n]] & self.grid_source[self.grid[w]] - {
+            self.grid[nw]
+        }
+        if len(value) == 0:
+            return None
+        return value.pop()
+
+    def _find_e(self, w: Point, other_val):
+        connections = set(self.grid_source[self.grid[w]])
+        connections.remove(other_val)
+        connections.remove(self.grid[w.W])
+
+        if len(connections) == 0:
+            return None
+        return connections.pop()
+
+    def print(self):
+        print_grid(self.grid)
+
+
+class Grid:
+    grid: dict
+    grid_source: dict
+
+    NW_CORNER: Point
+    NE_CORNER: Point
+    SE_CORNER: Point
+
+    def __init__(self, grid_source: dict, grid_a: TopSideGrid, grid_b: TopSideGrid):
+        self.grid_source = grid_source
+        self.grid = grid_a.grid.copy()
+        self.NW_CORNER = grid_a.NW_CORNER
+        self.NE_CORNER = grid_a.NE_CORNER
+
+        p = grid_a.NE_CORNER.S.S
+        p_b = grid_b.NW_CORNER.E.E
+        while p_b in grid_b.grid:
+            self.grid[p] = grid_b.grid[p_b]
+            self.grid[p.W] = grid_b.grid[p_b.S]
+            p = p.S
+            p_b = p_b.E
+
+        self.SE_CORNER = p.N
+
+    def find_middle_value(self):
+        n_point = Point(0, int(self.NE_CORNER.col / 2))
+        e_point = Point(int(self.SE_CORNER.row / 2), 0)
+        mid_point = Point(e_point.row, n_point.col)
+        self._fill_middle_from_n(n_point, mid_point)
+        return self.grid[mid_point]
+
+    def _fill_middle_from_n(self, n_point, mid_point):
+        w, s, e = self.grid[n_point.SW], self.grid[n_point.S], self.grid[n_point.SE]
+        print(w, s, e)
+        if w is None or s is None or e is None or n_point == mid_point:
+            return
+
+        mid_conns = self.grid_source[s].copy()
+        mid_conns.remove(w)
+        mid_conns.remove(e)
+        mid_conns.remove(self.grid[n_point])
+
+        target = n_point.S.S
+        for c in self.grid_source[w] - {s}:
+            i = self.grid_source[c] & mid_conns
+            if i:
+                self.grid[target.W] = c
+                break
+
+        for c in self.grid_source[e] - {s}:
+            i = self.grid_source[c] & mid_conns
+            if i:
+                self.grid[target.E] = c
+                self.grid[target] = i.pop()
+                break
+
+        print_grid(self.grid)
+
+        self._fill_middle_from_n(target.N, mid_point)
+
+
+def part_one(input: str):
+    grid = {}
+    for line in input.strip().split("\n"):
+        regex = re.finditer(r"\d+", line)
+        ids = [int(m.group()) for m in regex]
+
+        id = ids.pop(0)
+
+        if id in grid:
+            grid[id] = grid[id] | set(ids)
+        else:
+            grid[id] = set(ids)
+
+        for connection in ids:
+            if connection in grid:
+                grid[connection].add(id)
+            else:
+                grid[connection] = {id}
+
+    corners = [corner for corner, _ in grid.items() if len(_) == 2]
+
+    start = corners[0]
+    _grid_a = TopSideGrid(grid, corners, start, *grid[start])
+
+    start_b = _grid_a.NE_CORNER
+    _grid_b = TopSideGrid(
+        grid,
+        corners,
+        _grid_a.grid[start_b],
+        _grid_a.grid[start_b.S],
+        _grid_a.grid[start_b.W],
+    )
+
+    _grid = Grid(grid, _grid_a, _grid_b)
+
+    return _grid.find_middle_value()
+
+
+def part_two(input: str):
+    return "-"

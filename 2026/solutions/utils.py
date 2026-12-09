@@ -8,10 +8,13 @@ class Point:
     row: int
     col: int
 
-    def __eq__(self, value: object) -> bool:
-        if isinstance(value, Point):
-            return self.row == value.row and self.col == value.col
+    def __eq__(self, other) -> bool:
+        if isinstance(other, Point):
+            return self.row == other.row and self.col == other.col
         return False
+
+    def __lt__(self, other):
+        return self.col < other.col and self.row < other.row
 
     def __hash__(self):
         return hash((self.row, self.col))
@@ -74,7 +77,7 @@ def print_grid(point_value_dict: {Point: object}):
     p = start
 
     while p in keys:
-        sys.stdout.write(point_value_dict[p])
+        sys.stdout.write(str(point_value_dict[p]))
         sys.stdout.flush()
         p = p.E
         if p not in keys:
