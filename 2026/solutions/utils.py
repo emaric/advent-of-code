@@ -1,8 +1,9 @@
 import sys
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, total_ordering
 
 
+@total_ordering
 @dataclass
 class Point:
     row: int
@@ -14,7 +15,19 @@ class Point:
         return False
 
     def __lt__(self, other):
-        return self.col < other.col and self.row < other.row
+        if isinstance(other, Point):
+            return self.col < other.col and self.row <= other.row
+        return NotImplemented
+
+    def __sub__(self, other):
+        if isinstance(other, Point):
+            return Point(self.row - other.row, self.col - other.col)
+        return NotImplemented
+
+    def __add__(self, other):
+        if isinstance(other, Point):
+            return Point(self.row + other.row, self.col + other.col)
+        return NotImplemented
 
     def __hash__(self):
         return hash((self.row, self.col))

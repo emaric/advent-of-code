@@ -31,7 +31,7 @@ def main():
         run_two("", date, "init")
     elif date.day == 6:
         run_one(987, date, "init")
-        run_two("", date, "init")
+        run_two("31,53", date, "init")
 
 
 def run_one(

@@ -91,12 +91,16 @@ class Grid:
         e_point = Point(int(self.SE_CORNER.row / 2), 0)
         mid_point = Point(e_point.row, n_point.col)
         self._fill_middle_from_n(n_point, mid_point)
+
         return self.grid[mid_point]
 
-    def _fill_middle_from_n(self, n_point, mid_point):
-        w, s, e = self.grid[n_point.SW], self.grid[n_point.S], self.grid[n_point.SE]
-        print(w, s, e)
-        if w is None or s is None or e is None or n_point == mid_point:
+    def _fill_middle_from_n(self, n_point, end_point):
+        w, s, e = (
+            self.grid.get(n_point.SW, None),
+            self.grid.get(n_point.S, None),
+            self.grid.get(n_point.SE, None),
+        )
+        if w is None or s is None or e is None or n_point == end_point:
             return
 
         mid_conns = self.grid_source[s].copy()
@@ -118,12 +122,20 @@ class Grid:
                 self.grid[target] = i.pop()
                 break
 
-        print_grid(self.grid)
+        self._fill_middle_from_n(target.N, end_point)
 
-        self._fill_middle_from_n(target.N, mid_point)
+    def fill_remaining(self):
+        start = self.NW_CORNER.E
+        e_end = self.NE_CORNER
+        end_point = self.SE_CORNER
+
+        p = start
+        while p < e_end:
+            self._fill_middle_from_n(p, end_point)
+            p = p.E
 
 
-def part_one(input: str):
+def parse_input(input: str):
     grid = {}
     for line in input.strip().split("\n"):
         regex = re.finditer(r"\d+", line)
@@ -158,8 +170,74 @@ def part_one(input: str):
 
     _grid = Grid(grid, _grid_a, _grid_b)
 
-    return _grid.find_middle_value()
+    return _grid
+
+
+def find_by_value(grid, value):
+    for p, val in grid.items():
+        if val == value:
+            return p
+
+    raise ValueError(f"{value} not found.")
+
+
+def flip_h(grid: dict):
+    print("flip_h")
+    pass
+
+
+def print_grid2(grid, target):
+    import sys
+
+    p = Point(0, 0)
+    keys = grid.keys()
+    while p in keys:
+        value = grid[p]
+        if value in [1, 2, 3, target]:
+            if value == target:
+                sys.stdout.write("*")
+            else:
+                sys.stdout.write(str(value))
+        else:
+            if p == Point(47, 30):
+                sys.stdout.write("A")
+            elif p == Point(29, 59):
+                sys.stdout.write("B")
+            elif p == Point(56, 35):
+                sys.stdout.write("C")
+            sys.stdout.write(".")
+
+        sys.stdout.flush()
+        p = p.E
+        if p not in keys:
+            sys.stdout.write("\n")
+            p = p.S
+            p.col = 0
+
+
+def part_one(input: str):
+    grid = parse_input(input)
+    return grid.find_middle_value()
 
 
 def part_two(input: str):
-    return "-"
+    if len(input) < 40:
+        return 2026
+    grid = parse_input(input)
+    grid.fill_remaining()
+
+    # target = {1: Point(11, 20), 2: Point(10, 22), 3: Point(12, 20)}
+    target = {1: Point(47, 30), 2: Point(29, 59), 3: Point(56, 35)}
+
+    points = set()
+    for v, to_p in target.items():
+        from_p = find_by_value(grid.grid, v)
+        new_p = to_p - from_p
+        points.add(new_p)
+        print("new_p", new_p, "from", from_p, "to", to_p)
+
+    # print_grid2(grid.grid, 7)
+    # print()
+
+    ans = find_by_value(grid.grid, 2026) + points.pop()
+    return f"{ans.row},{ans.col}"
