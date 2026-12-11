@@ -9,7 +9,7 @@ REPEAT = 0
 
 
 def main():
-    date = datetime(year=2026, month=12, day=6)
+    date = datetime(year=2026, month=12, day=7)
     if date.day == 1:
         run_one(147517440, date, "init")
         run_two(333520242, date, "init")
@@ -32,6 +32,9 @@ def main():
     elif date.day == 6:
         run_one(987, date, "init")
         run_two("31,53", date, "init")
+    elif date.day == 7:
+        run_one("", date, "init")
+        # run_two("", date, "init")
 
 
 def run_one(
