@@ -62,7 +62,7 @@ class TopSideGrid:
         print_grid(self.grid)
 
 
-class Grid:
+class PartialGrid:
     grid: dict
     grid_source: dict
 
@@ -135,7 +135,109 @@ class Grid:
             p = p.E
 
 
-def parse_input(input: str):
+class Grid:
+    grid: dict
+    NW_CORNER: Point
+    NE_CORNER: Point
+    SE_CORNER: Point
+    SW_CORNER: Point
+
+    def __init__(self, grid: PartialGrid):
+        self.grid = grid.grid
+        grid.fill_remaining()
+
+        self.NW_CORNER = grid.NW_CORNER
+        self.NE_CORNER = grid.NE_CORNER
+        self.SE_CORNER = grid.SE_CORNER
+        self.SW_CORNER = Point(grid.SE_CORNER.row, 0)
+
+    def find_by_value(self, value):
+        for p, val in self.grid.items():
+            if val == value:
+                return p
+
+        raise ValueError(f"{value} not found.")
+
+    def find_middle(self) -> Point:
+        east_end = Point(0, 0)
+        while east_end in self.grid:
+            east_end = east_end.E
+        east_end = east_end.W
+
+        south_end = Point(0, 0)
+        while south_end in self.grid:
+            south_end = south_end.S
+        south_end = south_end.N
+
+        n_point = Point(0, int(east_end.col / 2))
+        e_point = Point(int(south_end.row / 2), 0)
+        mid_point = Point(e_point.row, n_point.col)
+        return mid_point
+
+    def flip_v(self):
+        mid = self.find_middle()
+        up = mid.N
+        up.col = 0
+        down = mid.S
+        down.col = 0
+
+        while up in self.grid:
+            while up in self.grid:
+                self.grid[up], self.grid[down] = self.grid[down], self.grid[up]
+                up = up.E
+                down = down.E
+            up = up.N
+            up.col = 0
+            down = down.S
+            down.col = 0
+
+    def flip_h(self):
+        mid = self.find_middle()
+        left = mid.W
+        left.row = 0
+        right = mid.E
+        right.row = 0
+
+        while left in self.grid:
+            while left in self.grid:
+                self.grid[left], self.grid[right] = self.grid[right], self.grid[left]
+                left = left.S
+                right = right.S
+            left = left.W
+            left.row = 0
+            right = right.E
+            right.row = 0
+
+    def print_grid(self, target):
+        import sys
+
+        p = Point(0, 0)
+        keys = self.grid.keys()
+        while p in keys:
+            value = self.grid[p]
+            if value in [1, 2, 3, target]:
+                if value == target:
+                    sys.stdout.write("*")
+                else:
+                    sys.stdout.write(str(value))
+            else:
+                if p == Point(47, 30):
+                    sys.stdout.write("A")
+                elif p == Point(29, 59):
+                    sys.stdout.write("B")
+                elif p == Point(56, 35):
+                    sys.stdout.write("C")
+                sys.stdout.write(".")
+
+            sys.stdout.flush()
+            p = p.E
+            if p not in keys:
+                sys.stdout.write("\n")
+                p = p.S
+                p.col = 0
+
+
+def parse_input(input: str) -> PartialGrid:
     grid = {}
     for line in input.strip().split("\n"):
         regex = re.finditer(r"\d+", line)
@@ -168,51 +270,24 @@ def parse_input(input: str):
         _grid_a.grid[start_b.W],
     )
 
-    _grid = Grid(grid, _grid_a, _grid_b)
+    _grid = PartialGrid(grid, _grid_a, _grid_b)
 
     return _grid
 
 
-def find_by_value(grid, value):
-    for p, val in grid.items():
-        if val == value:
-            return p
+def get_new_points(grid, target) -> set:
+    points = set()
+    for v, to_p in target.items():
+        from_p = grid.find_by_value(v)
+        new_p = to_p - from_p
+        points.add(new_p)
+        # print(v, "new_p", new_p, "from", from_p, "to", to_p)
 
-    raise ValueError(f"{value} not found.")
-
-
-def flip_h(grid: dict):
-    print("flip_h")
-    pass
+    return points
 
 
-def print_grid2(grid, target):
-    import sys
-
-    p = Point(0, 0)
-    keys = grid.keys()
-    while p in keys:
-        value = grid[p]
-        if value in [1, 2, 3, target]:
-            if value == target:
-                sys.stdout.write("*")
-            else:
-                sys.stdout.write(str(value))
-        else:
-            if p == Point(47, 30):
-                sys.stdout.write("A")
-            elif p == Point(29, 59):
-                sys.stdout.write("B")
-            elif p == Point(56, 35):
-                sys.stdout.write("C")
-            sys.stdout.write(".")
-
-        sys.stdout.flush()
-        p = p.E
-        if p not in keys:
-            sys.stdout.write("\n")
-            p = p.S
-            p.col = 0
+def sort_points(points, condition):
+    return [v for v, _ in sorted(points, key=lambda item: condition(item[1]))]
 
 
 def part_one(input: str):
@@ -221,23 +296,35 @@ def part_one(input: str):
 
 
 def part_two(input: str):
-    if len(input) < 40:
-        return 2026
-    grid = parse_input(input)
-    grid.fill_remaining()
+    pgrid = parse_input(input)
+    grid = Grid(pgrid)
 
-    # target = {1: Point(11, 20), 2: Point(10, 22), 3: Point(12, 20)}
+    target_value = 2026
     target = {1: Point(47, 30), 2: Point(29, 59), 3: Point(56, 35)}
+    if len(input) < 40:
+        target_value = 7
+        target = {1: Point(11, 20), 2: Point(10, 22), 3: Point(12, 20)}
 
-    points = set()
-    for v, to_p in target.items():
-        from_p = find_by_value(grid.grid, v)
-        new_p = to_p - from_p
-        points.add(new_p)
-        print("new_p", new_p, "from", from_p, "to", to_p)
+    # sort by row
+    sort_by_row = lambda p: p.row
+    a = sort_points(target.items(), sort_by_row)
+    b = sort_points(
+        {v: grid.find_by_value(v) for v in range(1, 4)}.items(), sort_by_row
+    )
+    if a != b:
+        grid.flip_v()
 
-    # print_grid2(grid.grid, 7)
-    # print()
+    # sort by col
+    sort_by_col = lambda p: p.col
+    a = sort_points(target.items(), sort_by_col)
+    b = sort_points(
+        {v: grid.find_by_value(v) for v in range(1, 4)}.items(), sort_by_col
+    )
+    if a != b:
+        grid.flip_h()
 
-    ans = find_by_value(grid.grid, 2026) + points.pop()
+    points = get_new_points(grid, target)
+    # grid.print_grid(target_value)
+
+    ans = grid.find_by_value(target_value) + points.pop()
     return f"{ans.row},{ans.col}"
